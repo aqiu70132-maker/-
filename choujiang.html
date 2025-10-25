@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>幸运转盘抽奖活动</title>
+<style>
+  body {
+    font-family: "Microsoft YaHei";
+    background: linear-gradient(to bottom, #fff5e1, #ffe0b2);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    margin: 0;
+  }
+
+  h1 {
+    color: #d35400;
+    margin-bottom: 30px;
+  }
+
+  canvas {
+    border: 8px solid #f39c12;
+    border-radius: 50%;
+    background-color: #fffbe6;
+  }
+
+  .wheel-container {
+    position: relative;
+    width: 350px;
+    height: 350px;
+  }
+
+  /* 🔻 三角箭头（尖头朝下） */
+  .pointer {
+    position: absolute;
+    top: -25px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: 20px solid transparent;
+    border-right: 20px solid transparent;
+    border-top: 35px solid #e74c3c; /* 朝下的红色箭头 */
+    z-index: 10;
+    filter: drop-shadow(0 2px 2px rgba(0,0,0,0.3));
+  }
+
+  button {
+    margin-top: 40px;
+    padding: 10px 30px;
+    background: #e67e22;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 18px;
+    cursor: pointer;
+    transition: 0.3s;
+  }
+
+  button:hover {
+    background: #d35400;
+  }
+
+  #result {
+    margin-top: 20px;
+    font-size: 20px;
+    color: #2c3e50;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+  <h1>🎡 Rifa de la Rueda de la Suerte 🎁</h1>
+
+  <div class="wheel-container">
+    <canvas id="wheel" width="350" height="350"></canvas>
+    <div class="pointer"></div>
+  </div>
+
+  <button id="start">Empieza la lotería</button>
+  <div id="result"></div>
+
+<script>
+const canvas = document.getElementById("wheel");
+const ctx = canvas.getContext("2d");
+const result = document.getElementById("result");
+const button = document.getElementById("start");
+
+const prizes = [
+  { text: "iPhone 17", weight: 0 },
+  { text: "2880000 COP", weight: 0.01 },
+  { text: "1580000 COP", weight: 0.02 },
+  { text: "880000 COP", weight: 0.03 },
+  { text: "680000 COP", weight: 30 },
+  { text: "180000 COP", weight: 69.95 }
+];
+
+const colors = ["#f8c471", "#f9e79f", "#82e0aa", "#85c1e9", "#bb8fce", "#f1948a"];
+
+const size = canvas.width;
+const radius = size / 2;
+let isSpinning = false;
+
+// 计算随机中奖索引（根据概率）
+function getWeightedRandomIndex() {
+  const totalWeight = prizes.reduce((sum, p) => sum + p.weight, 0);
+  let random = Math.random() * totalWeight;
+  for (let i = 0; i < prizes.length; i++) {
+    if (random < prizes[i].weight) return i;
+    random -= prizes[i].weight;
+  }
+  return prizes.length - 1;
+}
+
+// 绘制转盘
+function drawWheel(rotation = 0) {
+  ctx.clearRect(0, 0, size, size);
+  ctx.save();
+  ctx.translate(radius, radius);
+  ctx.rotate(rotation);
+  const num = prizes.length;
+  const arc = (2 * Math.PI) / num;
+
+  for (let i = 0; i < num; i++) {
+    const angle = i * arc;
+    ctx.beginPath();
+    ctx.fillStyle = colors[i % colors.length];
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, radius, angle, angle + arc);
+    ctx.fill();
+
+    // 奖项文字
+    ctx.save();
+    ctx.rotate(angle + arc / 2);
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#2c3e50";
+    ctx.font = "16px Microsoft YaHei";
+    ctx.fillText(prizes[i].text, radius - 10, 5);
+    ctx.restore();
+  }
+
+  // 中心圆
+  ctx.beginPath();
+  ctx.fillStyle = "#fff";
+  ctx.arc(0, 0, 30, 0, 2 * Math.PI);
+  ctx.fill();
+  ctx.font = "bold 16px Microsoft YaHei";
+  ctx.fillStyle = "#e67e22";
+  ctx.textAlign = "center";
+  ctx.fillText("Iniciar", 0, 6);
+  ctx.restore();
+}
+
+drawWheel();
+
+// 抽奖
+button.addEventListener("click", () => {
+  if (isSpinning) return;
+  isSpinning = true;
+  result.textContent = "";
+
+  const num = prizes.length;
+  const arc = 360 / num;
+
+  // 根据权重随机出奖项
+  const chosenIndex = getWeightedRandomIndex();
+
+  // 🎯 计算角度（加上-90°修正，让箭头对准顶部扇区中心）
+  const targetAngle = 360 * 5 + (360 - (chosenIndex * arc + arc / 2)) - 90;
+
+  const duration = 4000;
+  let startTime = null;
+
+  function animate(timestamp) {
+    if (!startTime) startTime = timestamp;
+    const progress = Math.min((timestamp - startTime) / duration, 1);
+    const easeOut = 1 - Math.pow(1 - progress, 3);
+    const rotation = (easeOut * targetAngle * Math.PI) / 180;
+
+    drawWheel(rotation);
+
+    if (progress < 1) {
+      requestAnimationFrame(animate);
+    } else {
+      result.textContent = `🎉 Felicitaciones por conseguirlo：${prizes[chosenIndex].text}！`;
+      isSpinning = false;
+    }
+  }
+
+  requestAnimationFrame(animate);
+});
+</script>
+</body>
+</html>
